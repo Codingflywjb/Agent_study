@@ -188,3 +188,28 @@ def count_tool_messages(state:MessagesState) -> int:
         if isinstance(message,ToolMessage):
             count += 1
     return count
+
+def summarize_thread(graph,config:dict) -> dict:
+    snapshot = graph.get_state(config)
+    messages = snapshot.values["messages"]
+    return {
+        "message_count": len(messages),
+        "last_content": messages[-1].content,
+        "finished": snapshot.next == ()
+    }
+
+def view_thread_history(
+        graph,
+        config:dict,
+        limit:int=3
+) -> list[dict]:
+    history = graph.get_state_history(config,limit=limit)
+    result = []
+    for snapshot in history:
+        content ={
+            "created_at": snapshot.created_at,
+            "next": snapshot.next,
+            "message_count": len(snapshot.values.get("messages",[])) #.get("messages", [])：读取消息列表，没有该字段时使用空列表。
+        }
+        result.append(content)
+    return result

@@ -25,7 +25,9 @@ from practice.langgraph_llm import (
     route_after_llm,
     tool_node,
     build_agent_graph,
-    count_tool_messages
+    count_tool_messages,
+    summarize_thread,
+    view_thread_history,
 )
 import practice.langgraph_llm as langgraph_llm
 
@@ -795,6 +797,20 @@ def test_agent_graph_conversation_memory():
 
     final_state =graph.invoke(second_state,config=config)
 
+    summary = summarize_thread(graph,config)
+    history = view_thread_history(graph,config,limit=3)
+    assert len(history) <= 3
+    assert len(history) >= 1
+    assert history[0]["message_count"]==4
+    assert history[0]["next"] == ()
+
+
+    assert summary["message_count"] == 4
+    assert summary["last_content"] == "收到"
+    assert summary["finished"] is True
+    assert mock_client.chat.completions.create.call_count == 2
+
+
     assert  len(final_state["messages"]) == 4
     messages = final_state["messages"]
 
@@ -852,5 +868,3 @@ def test_agent_graph_thread_isolation():
         message.content != "我正在学习 Java"
         for message in final_state["messages"]
     )
-
-
