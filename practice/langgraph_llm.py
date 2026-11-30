@@ -1,5 +1,7 @@
 from langchain_core.messages import BaseMessage, AIMessage, ToolMessage, HumanMessage
 from langgraph.graph import MessagesState,StateGraph,START,END
+from sympy import false
+
 from practice.agent_tools import sdk_tool_call_to_dict
 from practice.agent_tool_executor import run_add_task_tool
 from langgraph.checkpoint.memory import InMemorySaver
@@ -220,7 +222,7 @@ def invoke_sqlite_session(
         db_path:str,
         thread_id:str,
         user_text:str
-):
+):  #负责通过 SQLite 恢复历史并执行 Agent。
     with SqliteSaver.from_conn_string(db_path) as saver:
         graph=build_agent_graph(client=client,tools=[],checkpointer=saver)
         config = {
@@ -235,3 +237,31 @@ def invoke_sqlite_session(
         }
         result=graph.invoke(state,config=config)
         return result["messages"]
+
+def make_session_config(
+        user_id:str,
+        session_id:str,
+)->dict:  #负责生成会话配置
+    thread_id = json.dumps(
+        [user_id,session_id],
+        ensure_ascii=False,
+        separators=(",",":")
+    )
+    langgraph_config = {
+        "configurable":{
+            "thread_id":thread_id
+        }
+    }
+    return langgraph_config
+
+def invoke_user_session(
+        client,
+        db_path:str,
+        user_id:str,
+        session_id:str,
+        user_text:str
+) -> list:
+    config = make_session_config(user_id=user_id,session_id=session_id)
+    thread_id = config["configurable"]["thread_id"]
+    messages = invoke_sqlite_session(client=client,db_path=db_path,thread_id=thread_id,user_text=user_text)
+    return messages

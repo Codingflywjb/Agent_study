@@ -29,6 +29,8 @@ from practice.langgraph_llm import (
     summarize_thread,
     view_thread_history,
     invoke_sqlite_session,
+    invoke_user_session,
+
 )
 import practice.langgraph_llm as langgraph_llm
 
@@ -885,3 +887,23 @@ def test_sqlite_session_persistence(tmp_path):
 
     assert result_2[0].content == "我正在学习 LangGraph"
     assert mock_client.chat.completions.create.call_count == 2
+
+def test_user_session_isolation(tmp_path):
+    mock_client = MagicMock()
+    response = MagicMock()
+    response.choices[0].message.content = "收到"
+    response.choices[0].message.tool_calls = None
+    mock_client.chat.completions.create.return_value = response
+    db_path = str(tmp_path / "agent_test.sqlite")
+    messages_a_1 = invoke_user_session(mock_client,db_path,"user-A","chat-001","我在学习 Python")
+    messages_b = invoke_user_session(mock_client,db_path,"user-B","chat-001","我在学习 Java")
+    messages_a_2 = invoke_user_session(mock_client, db_path, "user-A", "chat-001", "我刚才学习什么？")
+    assert len(messages_a_1) == 2
+    assert len(messages_b) == 2
+    assert len(messages_a_2) == 4
+
+    contents = [message.content for message in messages_a_2]
+    assert "我在学习 Python" in contents
+    assert "我在学习 Java" not in contents
+
+    assert mock_client.chat.completions.create.call_count == 3
