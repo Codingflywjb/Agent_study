@@ -1,8 +1,9 @@
-from langchain_core.messages import BaseMessage,AIMessage,ToolMessage
+from langchain_core.messages import BaseMessage, AIMessage, ToolMessage, HumanMessage
 from langgraph.graph import MessagesState,StateGraph,START,END
 from practice.agent_tools import sdk_tool_call_to_dict
 from practice.agent_tool_executor import run_add_task_tool
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 import json
 MAX_TOOL_CALLS = 3
 
@@ -213,3 +214,24 @@ def view_thread_history(
         }
         result.append(content)
     return result
+
+def invoke_sqlite_session(
+        client,
+        db_path:str,
+        thread_id:str,
+        user_text:str
+):
+    with SqliteSaver.from_conn_string(db_path) as saver:
+        graph=build_agent_graph(client=client,tools=[],checkpointer=saver)
+        config = {
+            "configurable" : {
+                "thread_id" : thread_id
+            }
+        }
+        state = {
+            "messages" : [
+                HumanMessage(content=user_text)
+            ]
+        }
+        result=graph.invoke(state,config=config)
+        return result["messages"]

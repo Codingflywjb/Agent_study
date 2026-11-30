@@ -28,6 +28,7 @@ from practice.langgraph_llm import (
     count_tool_messages,
     summarize_thread,
     view_thread_history,
+    invoke_sqlite_session,
 )
 import practice.langgraph_llm as langgraph_llm
 
@@ -868,3 +869,19 @@ def test_agent_graph_thread_isolation():
         message.content != "我正在学习 Java"
         for message in final_state["messages"]
     )
+
+def test_sqlite_session_persistence(tmp_path):
+    mock_client = MagicMock()
+    response = MagicMock()
+    response.choices[0].message.content = "收到"
+    response.choices[0].message.tool_calls = None
+    mock_client.chat.completions.create.return_value = response
+    db_path = str(tmp_path / "agent_test.sqlite")
+    result_1 = invoke_sqlite_session(client=mock_client,db_path=db_path,thread_id="study_001",user_text="我正在学习 LangGraph")
+    result_2 = invoke_sqlite_session(client=mock_client,db_path=db_path,thread_id="study_001",user_text="我刚刚在学习什么？")
+
+    assert len(result_1)==2
+    assert len(result_2)==4
+
+    assert result_2[0].content == "我正在学习 LangGraph"
+    assert mock_client.chat.completions.create.call_count == 2

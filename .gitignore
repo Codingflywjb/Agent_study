@@ -18,3 +18,9 @@ data/*.db
 data/*.db-*
 data/tasks.json
 data/rag_index.json
+agent_restart_demo.sqlite
+agent_restart_demo.sqlite-shm
+agent_restart_demo.sqlite-wal
+agent_checkpoints.sqlite
+agent_checkpoints.sqlite-shm
+agent_checkpoints.sqlite-wal
