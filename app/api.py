@@ -1,4 +1,3 @@
-from idlelib import history
 from functools import lru_cache
 from pathlib import Path as FilePath
 from sentence_transformers import SentenceTransformer

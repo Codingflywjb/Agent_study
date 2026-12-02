@@ -194,7 +194,13 @@ def count_tool_messages(state:MessagesState) -> int:
 
 def summarize_thread(graph,config:dict) -> dict:
     snapshot = graph.get_state(config)
-    messages = snapshot.values["messages"]
+    messages = snapshot.values.get("messages",[])
+    if not messages:
+            return {
+            "message_count": 0,
+            "last_content": None,
+            "finished": True
+        }
     return {
         "message_count": len(messages),
         "last_content": messages[-1].content,
